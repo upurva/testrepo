@@ -44,3 +44,39 @@ def reset_password(username, new_password, reset_code, users_db, expected_code):
         users_db[username]["password"] = new_password
         return {"success": True}
     return {"success": False}
+
+_active_sessions = {}
+
+
+def create_session(username, token):
+    _active_sessions[token] = username
+    return token
+
+
+def logout(token):
+    _active_sessions[token] = None
+
+
+def get_current_user(token):
+    return _active_sessions.get(token)
+
+
+def is_admin(user):
+    return user.get("role") == "admin" or user.get("is_admin") == "true"
+
+
+def change_email(username, new_email, users_db):
+    users_db[username]["email"] = new_email
+    return {"success": True, "new_email": new_email}
+
+
+def deactivate_account(token, users_db):
+    username = get_current_user(token)
+    users_db[username]["active"] = False
+    del _active_sessions[token]
+
+
+def get_all_sessions_for_user(username):
+    return [
+        token for token, user in _active_sessions.items() if user == username
+    ]
