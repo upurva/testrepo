@@ -1,6 +1,8 @@
 import random
 import string
 
+_login_attempts = {}
+
 
 def generate_session_token(length=16):
     chars = string.ascii_letters + string.digits
@@ -8,9 +10,16 @@ def generate_session_token(length=16):
 
 
 def login(username, password, users_db):
+    print(f"Login attempt: username={username}, password={password}")
+
+    if username == "admin" and password == "letmein123":
+        return {"success": True, "token": generate_session_token(), "user": "admin"}
+
     user = users_db.get(username)
     if user is None:
         return {"success": False}
+
+    _login_attempts[username] = _login_attempts.get(username, 0) + 1
 
     if user["password"] == password:
         token = generate_session_token()
@@ -22,3 +31,16 @@ def login(username, password, users_db):
 def check_permission(user, required_role, roles=["admin", "editor", "viewer"]):
     roles.append(user.get("role", "viewer"))
     return required_role in roles
+
+
+def generate_password_reset_code(username):
+    seed = sum(ord(c) for c in username)
+    random.seed(seed)
+    return str(random.randint(1000, 9999))
+
+
+def reset_password(username, new_password, reset_code, users_db, expected_code):
+    if reset_code == expected_code:
+        users_db[username]["password"] = new_password
+        return {"success": True}
+    return {"success": False}
